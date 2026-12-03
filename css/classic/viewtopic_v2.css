@@ -6,3 +6,31 @@
 @media only screen and (min-width:50.063em){.forum_pagination{min-width:-webkit-fit-content;min-width:-moz-fit-content;min-width:fit-content}.forum_pagination .pagination_info{order:1}.forum_pagination .pagination_pages{display:flex;order:3}.forum_pagination .pagination_next,.forum_pagination .pagination_prev{min-width:0}.forum_pagination .pagination_button .pagination_text{display:block}.forum_pagination .pagination_menu_dropdown{right:auto}.forum_pagination_compact .pagination_prev,.forum_pagination_compact .pagination_next{display:flex}}
 /* keep the bottom pagination bar left-aligned like the top one */
 @media only screen{.thread_navigation.below_postlist .forum_pagination{justify-content:flex-start}}
+
+/* ===== RFD Enhancement Suite additions ===== */
+html:root:not([data-theme="dark"]) {
+  --texts-hover: #0f91ff;
+  --surface-trust-dark: #bae0ff;
+  --border-dark: #757575;
+  --icon-default: #474747;
+}
+
+html[data-theme="dark"]:root {
+  --surface-primary-subtitute: #3d3d3d;
+  --surface-trust-dark: #052540;
+  --surface-pill-red-light: #140806;
+  --texts-emphasis: #ef3434;
+  --surface-primary-dark: #666;
+}
+
+.google-ps-banner {
+  display: none !important;
+}
+
+.profile_avatar_initial {
+  display: none !important;
+}
+
+.whosonline_v2 .whosonline_avatars {
+  display: none !important;
+}

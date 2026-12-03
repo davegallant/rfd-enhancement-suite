@@ -6,7 +6,6 @@
   if (!api?.settings || document.contentType !== 'text/html') return;
   const REDESIGN_CSS = 'viewtopic_v2_replies.css';
   const CLASSIC_HREF = chrome.runtime.getURL('css/classic/viewtopic_v2.css');
-  const CLASSIC_EXTRA_CSS = 'html:root:not([data-theme="dark"]){--texts-hover:#0f91ff;--surface-trust-dark:#bae0ff;--border-dark:#757575;--icon-default:#474747;}html[data-theme="dark"]:root{--surface-primary-subtitute:#3d3d3d;--surface-trust-dark:#052540;--surface-pill-red-light:#140806;--texts-emphasis:#ef3434;--surface-primary-dark:#666;}.google-ps-banner{display:none!important}.profile_avatar_initial{display:none!important}.whosonline_v2 .whosonline_avatars{display:none!important}';
 
   function disableRedesign(node) {
     if (node.nodeType === 1 && node.localName === 'link' && node.href?.includes(REDESIGN_CSS)) node.disabled = true;
@@ -17,10 +16,7 @@
     link.rel = 'stylesheet';
     link.id = 'rfd-classic-stylesheet';
     link.href = CLASSIC_HREF;
-    const extra = document.createElement('style');
-    extra.id = 'rfd-classic-style';
-    extra.textContent = CLASSIC_EXTRA_CSS;
-    (document.head || document.documentElement).append(link, extra);
+    (document.head || document.documentElement).append(link);
   }
 
   const icon = (cls) => { const i = document.createElement('i'); i.className = cls; return i; };
