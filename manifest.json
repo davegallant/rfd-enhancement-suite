@@ -15,20 +15,11 @@
         "js/theme/list.js",
         "js/theme/thread.js",
         "js/theme/controller.js",
-        "js/theme/bootstrap.js"
+        "js/theme/bootstrap.js",
+        "js/classic/classic.js"
       ],
       "css": [
         "css/forum-theme.css"
-      ],
-      "run_at": "document_start"
-    },
-    {
-      "matches": [
-        "*://forums.redflagdeals.com/*"
-      ],
-      "js": [
-        "js/theme/settings.js",
-        "js/classic/classic.js"
       ],
       "run_at": "document_start"
     },
@@ -61,7 +52,13 @@
     "128": "icon-128x128.png"
   },
   "action": {
-    "default_icon": "icon.png",
+    "default_icon": {
+      "16": "icon-16x16.png",
+      "32": "icon-32x32.png",
+      "48": "icon-48x48.png",
+      "64": "icon-64x64.png",
+      "128": "icon-128x128.png"
+    },
     "default_popup": "html/popup.html"
   },
   "background": {
@@ -81,10 +78,10 @@
       "data_collection_permissions": {
         "required": ["none"]
       },
-      "strict_min_version": "112.0"
+      "strict_min_version": "140.0"
     },
     "gecko_android": {
-      "strict_min_version": "113.0"
+      "strict_min_version": "142.0"
     }
   },
   "minimum_chrome_version": "121"
