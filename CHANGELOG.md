@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.6.0 - 2026-12-02
 
 - Tampermonkey userscript now also cleans links added after the page loads and uses the same link selector as the extension.
 - Tampermonkey userscript version now follows the extension version instead of the build date.
