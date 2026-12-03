@@ -54,7 +54,7 @@ for (const pageType of ['list-card', 'thread-rich', 'search']) for (const width 
       await expect(page.locator('#site_footer')).toBeHidden();
       await expect(page.locator('#header_billboard_bottom')).toBeHidden();
       await expect(page.locator('#footer_leaderboard')).toBeHidden();
-      await page.evaluate(() => window.RFDModern.settings.save({ enabled: false, hideFooter: false }));
+      await page.evaluate(() => window.RFDModern.settings.save({ compactLayout: false, hideFooter: false }));
       await expect(page.locator('#site_footer')).toBeVisible();
       await expect(page.locator('#header_billboard_bottom')).toBeVisible();
       await expect(page.locator('.sidebar_content')).toBeHidden();
@@ -137,13 +137,13 @@ for (const pageType of ['list-card', 'thread-rich', 'search']) for (const width 
       await page.evaluate(() => window.RFDModern.settings.save({matchSystemTheme:false}));
       await page.evaluate(() => { document.documentElement.setAttribute('data-theme','dark'); });
       await expect(page.locator('html')).not.toHaveAttribute('data-rfdm-theme');
-      await page.evaluate(() => window.RFDModern.settings.save({enabled:false}));
+      await page.evaluate(() => window.RFDModern.settings.save({ compactLayout:false}));
       await expect(page.locator('html')).not.toHaveAttribute('data-rfdm-enabled','true');
       await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
       await expect(page.locator('.sidebar_content')).toBeHidden();
     }
     if (pageType === 'thread-rich' && width === 1440) {
-      await page.evaluate(() => window.RFDModern.settings.save({enabled:false}));
+      await page.evaluate(() => window.RFDModern.settings.save({ compactLayout:false}));
       await expect(page.locator('#p4 .post_body')).toHaveCSS('padding-left', '212px');
       await expect(page.locator('#p4 .post_dateline')).toHaveCSS('background-color', 'rgb(204, 0, 0)');
       await expect(page.locator('.signature')).toBeHidden();

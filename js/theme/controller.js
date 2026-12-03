@@ -18,7 +18,7 @@
       if (!match) return;
       const values = { enabled: 'true', page: match.kind,
         'hide-promotions': String(match.kind !== 'home' && settings.clutterEnabled && settings.hidePromotions), 'hide-sidebar': String(settings.clutterEnabled && settings.hideSidebar), 'compact-profiles': String(settings.clutterEnabled && settings.compactProfiles) };
-      for (const name of attributes) if (name !== 'enabled' || settings.enabled) journal.setAttribute(html, 'data-rfdm-' + name, values[name]);
+      for (const name of attributes) if (name !== 'enabled' || settings.compactLayout) journal.setAttribute(html, 'data-rfdm-' + name, values[name]);
     }
     // Light/dark follows the OS by writing RFD's own data-theme attribute.
     // Kept in its own journal so layout toggles never clear or restore it.
@@ -36,7 +36,7 @@
     systemQuery?.addEventListener?.('change', onSystemThemeChange);
     function apply(settings) {
       if (!active) return;
-      if (current?.enabled === settings.enabled && (current.enabled || current.clutterEnabled) && (settings.enabled || settings.clutterEnabled) && match?.root?.isConnected && appliedHref === window.location.href) {
+      if (current?.compactLayout === settings.compactLayout && (current.compactLayout || current.clutterEnabled) && (settings.compactLayout || settings.clutterEnabled) && match?.root?.isConnected && appliedHref === window.location.href) {
         current = settings;
         setAttributes(settings);
         return;
@@ -47,10 +47,10 @@
       appliedHref = window.location.href;
       if (!match) {
         setAttributes(settings);
-        status = { enabled: settings.enabled, applied: false, page: 'unsupported', reason: settings.enabled ? 'unsupported' : 'disabled' };
+        status = { enabled: settings.compactLayout, applied: false, page: 'unsupported', reason: settings.compactLayout ? 'unsupported' : 'disabled' };
         return;
       }
-      if (!settings.enabled && !settings.clutterEnabled) {
+      if (!settings.compactLayout && !settings.clutterEnabled) {
         status = { enabled: false, applied: false, page: match.kind, reason: 'disabled' };
         return;
       }
@@ -59,7 +59,7 @@
         if (match.kind !== 'home') api.adapters.enhanceShell(document, match, journal);
         if (match.kind === 'list' || match.kind === 'classic-list') api.list?.enhance(match.root, journal);
         if (match.kind === 'thread') api.thread?.enhance(match.root, journal);
-        status = { enabled: settings.enabled, applied: settings.enabled, page: match.kind, reason: settings.enabled ? null : 'disabled' };
+        status = { enabled: settings.compactLayout, applied: settings.compactLayout, page: match.kind, reason: settings.compactLayout ? null : 'disabled' };
       } catch (error) {
         clear();
         status = { enabled: true, applied: false, page: match.kind, reason: 'adapter-error' };
@@ -70,7 +70,7 @@
     let removed = false;
     let scheduled = false;
     const observer = new window.MutationObserver(records => {
-      if (!active || !current || (!current.enabled && !current.clutterEnabled)) return;
+      if (!active || !current || (!current.compactLayout && !current.clutterEnabled)) return;
       if (!match) {
         if (!scheduled) { scheduled = true; window.requestAnimationFrame(() => { scheduled = false; if (active && current) apply(current); }); }
         return;

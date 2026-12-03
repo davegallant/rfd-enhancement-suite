@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { loadThemeFixture } = require('../helpers/themeHarness.cjs');
 const scripts = ['js/theme/dom.js', 'js/theme/adapters.js', 'js/theme/thread.js', 'js/theme/controller.js'];
 test('search cleanup persists footer choices and restores both controls with clutter off', async () => {
-  const h = loadThemeFixture('search', { url: 'https://forums.redflagdeals.com/search.php?keywords=anker', initial: { 'rfdm.enabled': false }, scripts });
+  const h = loadThemeFixture('search', { url: 'https://forums.redflagdeals.com/search.php?keywords=anker', initial: { 'rfdm.compactLayout': false }, scripts });
   const stop = h.api.controller.start(h.document, h.window); await h.flush();
   const html = h.document.documentElement;
   assert.equal(html.getAttribute('data-rfdm-page'), 'search');
@@ -22,7 +22,7 @@ test('search cleanup persists footer choices and restores both controls with clu
   h.dispose();
 });
 test('header banner cleanup follows the hideHeaderBanner setting and clutter master switch', async () => {
-  const h = loadThemeFixture('search', { url: 'https://forums.redflagdeals.com/search.php?keywords=anker', initial: { 'rfdm.enabled': false }, scripts });
+  const h = loadThemeFixture('search', { url: 'https://forums.redflagdeals.com/search.php?keywords=anker', initial: { 'rfdm.compactLayout': false }, scripts });
   const stop = h.api.controller.start(h.document, h.window); await h.flush();
   const html = h.document.documentElement;
   assert.equal(html.getAttribute('data-rfdm-hide-header-banner'), 'true');
@@ -38,23 +38,23 @@ test('header banner cleanup follows the hideHeaderBanner setting and clutter mas
 });
 function page(name, initial = {}, options = {}) { return loadThemeFixture(name, { url: name === 'thread' ? 'https://forums.redflagdeals.com/example-1/' : 'https://forums.redflagdeals.com/hot-deals-f9/', initial, scripts, ...options }); }
 test('layout improvements can be disabled while preserving native theme', async () => {
-  const h = page('list-card', { 'rfdm.enabled': false, 'rfdm.matchSystemTheme': false });
+  const h = page('list-card', { 'rfdm.compactLayout': false, 'rfdm.matchSystemTheme': false });
   h.document.documentElement.setAttribute('data-theme', 'dark');
   const stop = h.api.controller.start(h.document, h.window);
   await h.flush();
   assert.equal(h.document.documentElement.hasAttribute('data-rfdm-enabled'), false);
-  await h.api.settings.save({ enabled: true }); await h.flush();
+  await h.api.settings.save({ compactLayout: true }); await h.flush();
   assert.equal(h.document.documentElement.hasAttribute('data-rfdm-theme'), false);
   assert.equal(h.document.documentElement.getAttribute('data-theme'), 'dark');
   assert.equal(h.document.querySelectorAll('[data-rfdm-owned]').length, 0);
-  await h.api.settings.save({ enabled: false }); await h.flush();
+  await h.api.settings.save({ compactLayout: false }); await h.flush();
   assert.equal(h.document.documentElement.hasAttribute('data-rfdm-enabled'), false);
   assert.equal(h.document.documentElement.getAttribute('data-theme'), 'dark');
   assert.equal(h.document.querySelectorAll('[data-rfdm-owned]').length, 0);
   stop(); h.dispose();
 });
 test('clutter cleanup stays active when compact layout is off', async () => {
-  const h = page('thread', { 'rfdm.enabled': false, 'rfdm.hidePromotions': true, 'rfdm.compactProfiles': true });
+  const h = page('thread', { 'rfdm.compactLayout': false, 'rfdm.hidePromotions': true, 'rfdm.compactProfiles': true });
   const stop = h.api.controller.start(h.document, h.window); await h.flush();
   const html = h.document.documentElement;
   assert.equal(html.hasAttribute('data-rfdm-enabled'), false);
@@ -64,7 +64,7 @@ test('clutter cleanup stays active when compact layout is off', async () => {
   stop(); h.dispose();
 });
 test('clutter master restores promotions and profile details independently of layout', async () => {
-  const h = page('thread', { 'rfdm.enabled': true, 'rfdm.clutterEnabled': false });
+  const h = page('thread', { 'rfdm.compactLayout': true, 'rfdm.clutterEnabled': false });
   const stop = h.api.controller.start(h.document, h.window); await h.flush();
   const html = h.document.documentElement;
   assert.equal(html.getAttribute('data-rfdm-enabled'), 'true');
@@ -74,7 +74,7 @@ test('clutter master restores promotions and profile details independently of la
   stop(); h.dispose();
 });
 test('turning both appearance features off avoids page annotations until one is enabled', async () => {
-  const h = page('thread', { 'rfdm.enabled': false, 'rfdm.clutterEnabled': false });
+  const h = page('thread', { 'rfdm.compactLayout': false, 'rfdm.clutterEnabled': false });
   const stop = h.api.controller.start(h.document, h.window); await h.flush();
   assert.equal(h.document.querySelectorAll('[data-rfdm-role]').length, 0);
   await h.api.settings.save({ clutterEnabled: true }); await h.flush();
@@ -82,12 +82,12 @@ test('turning both appearance features off avoids page annotations until one is 
   stop(); h.dispose();
 });
 test('native theme changes and repeated layout toggles stay independent', async () => {
-  const h = page('thread', { 'rfdm.enabled': true, 'rfdm.matchSystemTheme': false });
+  const h = page('thread', { 'rfdm.compactLayout': true, 'rfdm.matchSystemTheme': false });
   const stop = h.api.controller.start(h.document, h.window); await h.flush();
   assert.equal(h.document.documentElement.hasAttribute('data-rfdm-theme'), false);
   h.document.documentElement.setAttribute('data-theme', 'dark'); await h.flush();
   assert.equal(h.document.documentElement.getAttribute('data-theme'), 'dark');
-  for (let i = 0; i < 3; i++) { await h.api.settings.save({ enabled: false }); await h.api.settings.save({ enabled: true }); }
+  for (let i = 0; i < 3; i++) { await h.api.settings.save({ compactLayout: false }); await h.api.settings.save({ compactLayout: true }); }
   await h.flush();
   assert.equal(h.document.documentElement.getAttribute('data-theme'), 'dark');
   assert.equal(h.document.documentElement.hasAttribute('data-rfdm-theme'), false);
@@ -95,11 +95,11 @@ test('native theme changes and repeated layout toggles stay independent', async 
   stop(); h.dispose();
 });
 test('unsupported page and storage error retain native presentation', async () => {
-  const unsupported = page('unsupported', { 'rfdm.enabled': true });
+  const unsupported = page('unsupported', { 'rfdm.compactLayout': true });
   const stop = unsupported.api.controller.start(unsupported.document, unsupported.window); await unsupported.flush();
   assert.equal(unsupported.document.documentElement.hasAttribute('data-rfdm-enabled'), false);
   assert.equal(unsupported.api.controller.getStatus().reason, 'unsupported'); stop(); unsupported.dispose();
-  const failed = page('list-card', { 'rfdm.enabled': true }, { failRead: true });
+  const failed = page('list-card', { 'rfdm.compactLayout': true }, { failRead: true });
   const end = failed.api.controller.start(failed.document, failed.window); await failed.flush();
   assert.equal(failed.document.documentElement.hasAttribute('data-rfdm-enabled'), false);
   assert.equal(failed.api.controller.getStatus().reason, 'settings-error'); end(); failed.dispose();

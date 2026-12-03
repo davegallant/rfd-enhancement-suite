@@ -11,7 +11,7 @@ test('score colour follows live text updates and stops when compact layout is di
   assert.equal(score.getAttribute('data-rfdm-score'), 'negative');
   score.firstChild.nodeValue = '0'; await h.flush();
   assert.equal(score.getAttribute('data-rfdm-score'), 'zero');
-  await h.api.settings.save({ enabled: false }); await h.flush();
+  await h.api.settings.save({ compactLayout: false }); await h.flush();
   assert.equal(h.document.documentElement.hasAttribute('data-rfdm-enabled'), false);
   stop();
   assert.equal(score.hasAttribute('data-rfdm-score'), false);
@@ -41,7 +41,7 @@ test('added deal rows remain marked for cleanup when layout is disabled', async 
   const row = h.document.querySelector('li.topic-card').cloneNode(true); row.dataset.threadId='3'; for (const el of [row, ...row.querySelectorAll('[data-rfdm-role]')]) el.removeAttribute('data-rfdm-role');
   h.document.querySelector('#forum-topics ul').append(row); await h.flush();
   assert.equal(row.getAttribute('data-rfdm-role'),'deal-row');
-  await h.api.settings.save({enabled:false}); await h.flush();
+  await h.api.settings.save({ compactLayout:false}); await h.flush();
   assert.equal(row.getAttribute('data-rfdm-role'),'deal-row');
   assert.equal(h.document.documentElement.hasAttribute('data-rfdm-enabled'), false);
   assert.equal(h.document.querySelectorAll('[data-rfdm-owned]').length,0);

@@ -1,6 +1,6 @@
 (() => {
   const fields = {
-    enabled: document.getElementById('modern-enabled'),
+    compactLayout: document.getElementById('compact-layout-enabled'),
     classicLayout: document.getElementById('classic-layout-enabled'),
     clutterEnabled: document.getElementById('modern-clutter-enabled'),
     hidePromotions: document.getElementById('modern-hide-promotions'),

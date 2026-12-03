@@ -18,18 +18,18 @@ function popup(initial = {}, options = {}) {
 }
 test('popup displays default-on layout improvements and saves off without touching rules', async () => {
   const p = popup({config:'keep'}); await p.flush();
-  assert.equal(p.document.querySelector('#modern-enabled').checked, true);
+  assert.equal(p.document.querySelector('#compact-layout-enabled').checked, true);
   assert.equal(p.document.querySelector('#modern-theme'), null);
   assert.equal(p.document.querySelector('#modern-density'), null);
   assert.equal(p.document.querySelector('#modern-content-width'), null);
   assert.equal(p.document.querySelector('#modern-font-size'), null);
   assert.equal(p.document.querySelector('#appearance-page-status').textContent, '');
-  const input = p.document.querySelector('#modern-enabled'); input.checked = false; input.dispatchEvent(new p.document.defaultView.Event('change', {bubbles:true}));
-  await p.flush(); assert.equal(p.data['rfdm.enabled'], false); assert.equal(p.data.config, 'keep'); p.dispose();
+  const input = p.document.querySelector('#compact-layout-enabled'); input.checked = false; input.dispatchEvent(new p.document.defaultView.Event('change', {bubbles:true}));
+  await p.flush(); assert.equal(p.data['rfdm.compactLayout'], false); assert.equal(p.data.config, 'keep'); p.dispose();
 });
 test('layout and clutter controls can be changed independently', async () => {
   const p = popup(); await p.flush();
-  const layout = p.document.querySelector('#modern-enabled');
+  const layout = p.document.querySelector('#compact-layout-enabled');
   const clutter = p.document.querySelector('#modern-clutter-enabled');
   assert.equal(clutter.checked, true);
   assert.equal(p.document.querySelector('#modern-hide-footer').checked, true);
@@ -49,21 +49,21 @@ test('layout and clutter controls can be changed independently', async () => {
 test('popup reports unsupported page and failed saves', async () => {
   const p = popup({}, { status: { enabled:true, applied:false, page:'unsupported', reason:'unsupported' }, failWrite:true }); await p.flush();
   assert.match(p.document.querySelector('#appearance-page-status').textContent, /unavailable on this page/);
-  const input=p.document.querySelector('#modern-enabled'); input.checked=false; input.dispatchEvent(new p.document.defaultView.Event('change'));
+  const input=p.document.querySelector('#compact-layout-enabled'); input.checked=false; input.dispatchEvent(new p.document.defaultView.Event('change'));
   await p.flush(); assert.match(p.document.querySelector('#appearance-status').textContent, /save failed/); p.dispose();
 });
 test('classic and compact layouts are mutually exclusive in the popup', async () => {
-  const p = popup({ 'rfdm.enabled': true, 'rfdm.classicLayout': false }); await p.flush();
-  const compact = p.document.querySelector('#modern-enabled'), classic = p.document.querySelector('#classic-layout-enabled');
+  const p = popup({ 'rfdm.compactLayout': true, 'rfdm.classicLayout': false }); await p.flush();
+  const compact = p.document.querySelector('#compact-layout-enabled'), classic = p.document.querySelector('#classic-layout-enabled');
   classic.checked = true; classic.dispatchEvent(new p.document.defaultView.Event('change'));
   await p.flush();
   assert.equal(p.data['rfdm.classicLayout'], true);
-  assert.equal(p.data['rfdm.enabled'], false);
+  assert.equal(p.data['rfdm.compactLayout'], false);
   assert.equal(compact.checked, false);
   assert.equal(classic.checked, true);
   compact.checked = true; compact.dispatchEvent(new p.document.defaultView.Event('change'));
   await p.flush();
-  assert.equal(p.data['rfdm.enabled'], true);
+  assert.equal(p.data['rfdm.compactLayout'], true);
   assert.equal(p.data['rfdm.classicLayout'], false);
   assert.equal(classic.checked, false);
   p.dispose();
