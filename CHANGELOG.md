@@ -5,6 +5,16 @@
 - Tampermonkey userscript now also cleans links added after the page loads and uses the same link selector as the extension.
 - Tampermonkey userscript version now follows the extension version instead of the build date.
 - Remove the one-time import of rules from the pre-1.1 database and the automatic move from the old rules repository URL. Installs that still use the old URL keep it; reset the rules URL in the popup if needed.
+- Content scripts read link rules straight from extension storage and react to changes, replacing the background messaging and the broadcast to every open tab. Bundled rules are seeded into storage on install.
+- Store the rules URL only when it is custom, so installs on the default follow future changes to the default URL. A stored copy of the default is removed on upgrade.
+- Check for rule updates every 6 hours instead of hourly.
+- Rename the Compact layout setting from `rfdm.enabled` to `rfdm.compactLayout`; the old key is read until the next settings save migrates it. Drop the version 1 settings migration and the cleanup of long-removed appearance keys.
+- Load each forum content script once (settings were injected twice) and ship the Classic layout additions in its stylesheet instead of an inline style.
+- Use the sized icons for the toolbar button and drop the duplicate `icon.png`.
+- Require Firefox 140 / Firefox for Android 142, the first versions that support the declared data collection permissions.
+- Fix the popup's stale "What's new in 1.3" link and stop hard-coding the version on the update page.
+- Build the store package from an allowlist staged in `dist/extension` instead of an ignore list.
+- Merge the build, lint, and test workflows into one CI workflow and cache Playwright browsers. The publish workflow now builds one package for both stores and creates the GitHub Release from the changelog.
 
 ## 1.5.0 - 2026-11-24
 

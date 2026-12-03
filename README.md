@@ -28,7 +28,7 @@ Discussion text defaults to 17 px. Use your browser’s zoom controls to adjust 
 
 Prefer RFD’s previous thread look? Turn on **Classic layout** in the popup. It replaces Compact layout and reloads open RFD tabs when changed.
 
-Settings persist across supported tabs, and **Reset appearance** restores the defaults above. Turning Compact layout off leaves cleanup and link cleaning active — unless you're upgrading from version 1 with the layout disabled, in which case Remove clutter starts off too. Turning Remove clutter off reveals promotions, sidebars, the footer, signatures and secondary author details without discarding your individual preferences. The popup links to the latest update page, and patch releases update quietly without opening a new tab. Note that RFD sometimes omits signature markup itself; the extension can only hide signatures present in the page.
+Settings persist across supported tabs, and **Reset appearance** restores the defaults above. Turning Compact layout off leaves cleanup and link cleaning active. Turning Remove clutter off reveals promotions, sidebars, the footer, signatures and secondary author details without discarding your individual preferences. The popup links to the latest update page, and patch releases update quietly without opening a new tab. Note that RFD sometimes omits signature markup itself; the extension can only hide signatures present in the page.
 
 ### Quick test in a Chromium browser
 
@@ -51,7 +51,7 @@ Turning cleaning off stops new rewrites and restores previously cleaned links th
 - **Rules status:** last successful update or error. Bundled rules cover fresh installs and failed updates.
 - **Rules URL:** validate and use a trusted JSON rules file, or **Use default** to restore the bundled source. Open forum pages pick up changed rules automatically.
 
-Rules are re-checked hourly and open forum pages refresh when they change; failed downloads keep the last valid rules and surface the error in the popup.
+Rules are re-checked every 6 hours and open forum pages pick up changes immediately; failed downloads keep the last valid rules and surface the error in the popup.
 
 ## Running from source
 
@@ -67,7 +67,7 @@ npm test                         # unit tests
 npx playwright install chromium firefox
 npm run test:browser              # browser tests
 npm run lint
-npm run build                     # package in web-ext-artifacts/
+npm run build                     # stage runtime files in dist/extension, package to web-ext-artifacts/
 ```
 
 `web-ext run` does not work with LibreWolf ([upstream issue](https://github.com/mozilla/web-ext/issues/3473)); load it there via `about:debugging` → Load Temporary Add-on → `manifest.json`.
@@ -99,7 +99,7 @@ The project began as a [Tampermonkey](https://www.tampermonkey.net/) userscript.
 
 ## Store publishing
 
-The [publish workflow](.github/workflows/publish.yaml) runs for `v*` tags (the tag must match [manifest.json](manifest.json)) and can be triggered manually. It tests, lints, builds, and submits to each store with credentials configured. The Chrome job reports upload/submission states and API errors; a successful submission may still await store review.
+The [publish workflow](.github/workflows/publish.yaml) runs for `v*` tags (the tag must match [manifest.json](manifest.json)) and can be triggered manually. It tests, lints, and builds one package, submits it to each store with credentials configured, and creates the matching GitHub Release (title `vX.Y.Z`, notes from that version's changelog section, package attached). The Chrome job reports upload/submission states and API errors; a successful submission may still await store review.
 
 To release: complete the [live browser release checks](docs/testing/modern-rfd-manual.md), bump the manifest version, update the changelog, and tag.
 
