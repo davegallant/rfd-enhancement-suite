@@ -1,16 +1,7 @@
 export const DEFAULT_CONFIG_URL = 'https://raw.githubusercontent.com/davegallant/rfd-enhancement-suite/main/redirects.json';
 
-export async function dbSet(key, value) {
-  return dbSetMany({ [key]: value });
-}
-
-export async function dbGet(key) {
+export async function storageGet(key) {
   return (await chrome.storage.local.get(key))[key];
-}
-
-async function dbSetMany(values) {
-  await chrome.storage.local.set(values);
-  return true;
 }
 
 export function validateRedirects(redirects) {
@@ -55,54 +46,51 @@ export function updateRedirects(configUrl) {
   return pending;
 }
 
+// Only a custom rules URL is stored, so installs on the default always follow
+// DEFAULT_CONFIG_URL even if it changes in a later release.
 async function performUpdate(configUrl) {
   try {
-    configUrl = configUrl || await dbGet('config') || DEFAULT_CONFIG_URL;
+    configUrl = configUrl || await storageGet('config') || DEFAULT_CONFIG_URL;
     const parsed = new URL(configUrl);
     if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('Use an HTTP or HTTPS config URL');
     const res = await fetch(configUrl);
     if (!res.ok) throw new Error(`Fetch failed with status ${res.status}`);
     const redirects = validateRedirects(await res.json());
-    let previousRedirects;
-    try { previousRedirects = await dbGet('redirects'); } catch { /* Refresh can still proceed. */ }
-    await dbSetMany({ config: configUrl, redirects,
-      updateStatus: { lastSuccess: new Date().toISOString(), error: null } });
-    if (JSON.stringify(previousRedirects) !== JSON.stringify(redirects) && chrome.tabs?.query && chrome.tabs?.sendMessage) {
-      try {
-        const tabs = await chrome.tabs.query({});
-        await Promise.allSettled(tabs.filter(tab => Number.isInteger(tab.id)).map(tab =>
-          chrome.tabs.sendMessage(tab.id, { type: 'redirectRulesUpdated', redirects })));
-      } catch (error) {
-        console.warn('Could not notify open forum tabs of updated rules:', error);
-      }
-    }
+    // Content scripts pick up new rules through storage.onChanged.
+    await chrome.storage.local.set({ redirects,
+      updateStatus: { lastSuccess: new Date().toISOString(), error: null },
+      ...(configUrl === DEFAULT_CONFIG_URL ? {} : { config: configUrl }) });
+    if (configUrl === DEFAULT_CONFIG_URL) await chrome.storage.local.remove(['config']);
     return redirects;
   } catch (error) {
     try {
-      const previous = await dbGet('updateStatus');
-      await dbSet('updateStatus', { lastSuccess: previous?.lastSuccess || null, error: error.message });
+      const previous = await storageGet('updateStatus');
+      await chrome.storage.local.set({ updateStatus: { lastSuccess: previous?.lastSuccess || null, error: error.message } });
     } catch { /* Keep the original update error when storage is unavailable. */ }
     throw error;
   }
 }
 
-export async function getRedirects() {
-  try {
-    const cached = await dbGet('redirects');
-    if (cached !== undefined) return validateRedirects(cached);
-  } catch (error) {
-    console.log('Could not read cached redirects:', error.message);
-  }
+async function bundledRedirects() {
   const response = await fetch(chrome.runtime.getURL('redirects.json'));
   if (!response.ok) throw new Error('Could not load bundled redirects');
   return validateRedirects(await response.json());
 }
 
-export async function setDefaultConfig(reset = true) {
-  const existing = reset ? null : await dbGet('config');
-  if (existing) return;
-  await dbSet(
-    "config",
-    DEFAULT_CONFIG_URL
-  );
+export async function getRedirects() {
+  try {
+    const cached = await storageGet('redirects');
+    if (cached !== undefined) return validateRedirects(cached);
+  } catch (error) {
+    console.log('Could not read cached redirects:', error.message);
+  }
+  return bundledRedirects();
+}
+
+// Seed bundled rules so content scripts work offline before the first fetch,
+// and drop a stored URL that is just the default (written by older versions).
+export async function initStorage() {
+  const { redirects, config } = await chrome.storage.local.get(['redirects', 'config']);
+  if (redirects === undefined) await chrome.storage.local.set({ redirects: await bundledRedirects() });
+  if (config === DEFAULT_CONFIG_URL) await chrome.storage.local.remove(['config']);
 }

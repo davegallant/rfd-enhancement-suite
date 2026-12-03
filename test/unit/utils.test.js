@@ -3,6 +3,8 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const vm = require('node:vm');
 
+const DEFAULT_URL = 'https://raw.githubusercontent.com/davegallant/rfd-enhancement-suite/main/redirects.json';
+
 function setup(values = {}, failStorage = false) {
   const data = new Map(Object.entries(values));
   const bundled = [{ name: 'Bundled', pattern: '(?<baseUrl>https://example.com)' }];
@@ -15,6 +17,7 @@ function setup(values = {}, failStorage = false) {
         return Object.fromEntries(names.filter(key => data.has(key)).map(key => [key, data.get(key)]));
       },
       async set(values) { for (const [key, value] of Object.entries(values)) data.set(key, value); },
+      async remove(keys) { for (const key of [keys].flat()) data.delete(key); },
     } },
   },
     fetch: async url => {
@@ -61,10 +64,29 @@ test('falls back to bundled rules when storage is unavailable', async () => {
   assert.deepEqual(await context.getRedirects(), bundled);
 });
 
-test('initialization preserves an existing custom config URL', async () => {
-  const { context, data } = setup({ config: 'https://example.com/custom.json' });
-  await context.setDefaultConfig(false);
+test('initialization preserves an existing custom config URL and cached rules', async () => {
+  const cached = [{ name: 'Custom', pattern: '(?<baseUrl>https://shop.com)' }];
+  const { context, data } = setup({ config: 'https://example.com/custom.json', redirects: cached });
+  await context.initStorage();
   assert.equal(data.get('config'), 'https://example.com/custom.json');
+  assert.equal(data.get('redirects'), cached);
+});
+
+test('initialization seeds bundled rules and drops a stored default URL', async () => {
+  const { context, data, bundled } = setup();
+  data.set('config', DEFAULT_URL);
+  await context.initStorage();
+  assert.deepEqual(data.get('redirects'), bundled);
+  assert.equal(data.has('config'), false);
+});
+
+test('updating from the default URL does not store it', async () => {
+  const { context, data, bundled } = setup({ config: 'https://example.com/custom.json' });
+  context.fetch = async () => ({ ok: true, json: async () => bundled });
+  await context.updateRedirects(DEFAULT_URL);
+  assert.equal(data.has('config'), false);
+  await context.updateRedirects();
+  assert.equal(data.has('config'), false);
 });
 
 test('invalid remote rules retain the last valid config and record an error', async () => {
@@ -101,25 +123,6 @@ test('successful update fetches once and saves config, rules, and success status
   assert.equal(data.get('redirects'), bundled);
   assert.ok(data.get('updateStatus').lastSuccess);
   assert.equal(data.get('updateStatus').error, null);
-});
-
-test('changed remote rules are delivered to open tabs once', async () => {
-  const oldRules = [{ name: 'Old', pattern: '(?<baseUrl>https://old.com)' }];
-  const nextRules = [{ name: 'New', pattern: '(?<baseUrl>https://new.com)' }];
-  const { context } = setup({ redirects: oldRules });
-  const deliveries = [];
-  context.chrome.tabs = {
-    query: async () => [{ id: 12 }, { id: 13 }],
-    sendMessage: async (id, message) => { deliveries.push({ id, message }); },
-  };
-  context.fetch = async () => ({ ok: true, json: async () => nextRules });
-  await context.updateRedirects('https://new.com/rules');
-  assert.deepEqual(deliveries.map(({ id, message }) => [id, message.type, message.redirects[0].name]), [
-    [12, 'redirectRulesUpdated', 'New'], [13, 'redirectRulesUpdated', 'New'],
-  ]);
-  deliveries.length = 0;
-  await context.updateRedirects('https://new.com/rules');
-  assert.equal(deliveries.length, 0);
 });
 
 test('HTTP and network errors are reported without replacing cached rules', async () => {

@@ -1,4 +1,4 @@
-import { dbGet, getRedirects, DEFAULT_CONFIG_URL } from "../js/utils.js"
+import { storageGet, getRedirects, DEFAULT_CONFIG_URL } from "../js/utils.js"
 
 // stripRedirect.js is loaded as a classic script before this module in
 // popup.html (content scripts rely on its bare globals); the popup reads the
@@ -19,7 +19,7 @@ const statusMessage = document.getElementById("status-message");
 
 async function showUpdateStatus() {
   try {
-    const status = await dbGet('updateStatus');
+    const status = await storageGet('updateStatus');
     document.getElementById('last-update').textContent = status?.lastSuccess
       ? `Last rules update: ${new Date(status.lastSuccess).toLocaleString()}`
       : 'No successful rules update yet; bundled rules are available offline.';
@@ -52,7 +52,6 @@ async function showActivity() {
   }
 }
 
-showActivity();
 showUpdateStatus();
 
 const cleaningKey = 'linkCleaningEnabled';
@@ -67,9 +66,10 @@ if (chrome.storage?.local?.get) {
     if (cleaningChanged) return;
     savedCleaningEnabled = value[cleaningKey] !== false;
     cleaningToggle.checked = savedCleaningEnabled;
-    showActivity();
   }).catch(error => { cleaningStatus.textContent = `Could not read link setting: ${error.message}`; })
-    .finally(() => { cleaningToggle.disabled = false; });
+    .finally(() => { cleaningToggle.disabled = false; showActivity(); });
+} else {
+  showActivity();
 }
 cleaningToggle.addEventListener('change', async () => {
   cleaningChanged = true;
@@ -144,10 +144,10 @@ function setButtonsDisabled(disabled) {
   resetButton.disabled = disabled;
 }
 
-dbGet("config").then((value) => {
-  if (value) {
-    inputField.value = value;
-  }
+// Only a custom URL is stored; otherwise the default is in use.
+inputField.value = DEFAULT_CONFIG_URL;
+storageGet("config").then((value) => {
+  if (value) inputField.value = value;
 }).catch(error => showStatus(error.message, 'error'));
 
 saveButton.addEventListener("click", async () => {

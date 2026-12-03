@@ -1,5 +1,6 @@
 (() => {
   const settingKey = 'linkCleaningEnabled';
+  const rulesKey = 'redirects';
   const selector = '.post_content a[href], a.postlink, a.autolinker_link, a.get-deal-button, a[title="RedFlagDeals.com Affiliate Link"]';
   let counted = new WeakSet();
   const lastWritten = new WeakMap();
@@ -7,20 +8,10 @@
   const activity = { count: 0, links: [] };
   let enabled = false;
   let redirects = null;
-  let loading = false;
   let observer = null;
-  let settingRevision = 0;
-  let rulesRevision = 0;
 
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message?.type === 'getActivity') sendResponse({ ...activity, enabled });
-    if (message?.type === 'redirectRulesUpdated' && Array.isArray(message.redirects)) {
-      rulesRevision++;
-      if (JSON.stringify(redirects) === JSON.stringify(message.redirects)) return;
-      if (observer) stop();
-      redirects = message.redirects;
-      if (enabled) start();
-    }
   });
 
   function clean(link) {
@@ -91,21 +82,11 @@
     activity.links = [];
   }
 
-  function loadRedirects() {
-    if (loading) return;
-    loading = true;
-    const requestedRevision = rulesRevision;
-    chrome.runtime.sendMessage({ type: 'getRedirects' }, (response) => {
-      loading = false;
-      if (requestedRevision !== rulesRevision) return;
-      if (chrome.runtime.lastError) {
-        console.log('rfd-enhancement-suite:', chrome.runtime.lastError.message);
-        return;
-      }
-      if (!response?.redirects) return;
-      redirects = response.redirects;
-      if (enabled) start();
-    });
+  function setRedirects(value) {
+    if (!Array.isArray(value) || JSON.stringify(redirects) === JSON.stringify(value)) return;
+    if (observer) stop();
+    redirects = value;
+    if (enabled) start();
   }
 
   function setEnabled(value) {
@@ -113,21 +94,24 @@
     enabled = value;
     if (!enabled) stop();
     else if (redirects) start();
-    else loadRedirects();
   }
 
-  chrome.storage?.onChanged?.addListener((changes, area) => {
-    if (area !== 'local' || !Object.hasOwn(changes, settingKey)) return;
-    settingRevision++;
-    setEnabled(changes[settingKey].newValue !== false);
+  // Rules and the on/off setting both live in extension storage; the
+  // background seeds bundled rules on install and refreshes them periodically.
+  const changed = new Set();
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return;
+    if (Object.hasOwn(changes, rulesKey)) {
+      changed.add(rulesKey);
+      setRedirects(changes[rulesKey].newValue);
+    }
+    if (Object.hasOwn(changes, settingKey)) {
+      changed.add(settingKey);
+      setEnabled(changes[settingKey].newValue !== false);
+    }
   });
-  if (chrome.storage?.local?.get) {
-    chrome.storage.local.get(settingKey).then(value => {
-      if (!settingRevision) setEnabled(value[settingKey] !== false);
-    }).catch(() => {
-      if (!settingRevision) setEnabled(true);
-    });
-  } else {
-    setEnabled(true);
-  }
+  chrome.storage.local.get([settingKey, rulesKey]).then(values => {
+    if (!changed.has(rulesKey)) setRedirects(values[rulesKey]);
+    if (!changed.has(settingKey)) setEnabled(values[settingKey] !== false);
+  }).catch(error => console.log('rfd-enhancement-suite:', error.message));
 })();

@@ -1,4 +1,7 @@
-import { updateRedirects, setDefaultConfig, getRedirects } from "../js/utils.js"
+import { updateRedirects, initStorage } from "../js/utils.js"
+
+const ALARM = 'update-redirects';
+const UPDATE_PERIOD_MINUTES = 360;
 
 // True when moving to a release with a higher major or minor version, so the
 // update page appears for feature releases while patch releases stay quiet.
@@ -10,20 +13,21 @@ function isNewerMinorOrMajor(previous, current) {
     (currentMajor === previousMajor && currentMinor > previousMinor);
 }
 
+// Recreate the alarm when its period changes so upgrades pick up a new schedule.
 function setAlarm() {
-  chrome.alarms.get('update-redirects', alarm => {
-    if (!alarm) {
-      chrome.alarms.create('update-redirects', { periodInMinutes: 60 });
+  chrome.alarms.get(ALARM, alarm => {
+    if (alarm?.periodInMinutes !== UPDATE_PERIOD_MINUTES) {
+      chrome.alarms.create(ALARM, { periodInMinutes: UPDATE_PERIOD_MINUTES });
     }
   });
 }
 
 chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === 'update-redirects') updateRedirects().catch(console.error);
+  if (alarm.name === ALARM) updateRedirects().catch(console.error);
 });
 
 chrome.runtime.onInstalled.addListener((details) => {
-  setDefaultConfig(false).then(() => updateRedirects()).catch(console.error);
+  initStorage().then(() => updateRedirects()).catch(console.error);
   setAlarm();
   const version = chrome.runtime.getManifest().version;
   if (details.reason === 'update' && details.previousVersion && isNewerMinorOrMajor(details.previousVersion, version)) {
@@ -33,25 +37,15 @@ chrome.runtime.onInstalled.addListener((details) => {
   }
 });
 
-//Ensure alarm is created
 chrome.runtime.onStartup.addListener(() => {
   setAlarm();
 });
 
-// Serve redirects from IndexedDB to content scripts via messaging
+// The popup delegates rule updates here so they finish even if it closes.
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === 'updateRedirects') {
     updateRedirects(message.configUrl).then(redirects => sendResponse({ redirects }))
       .catch(error => sendResponse({ error: error.message }));
     return true;
-  }
-  if (message.type === "getRedirects") {
-    getRedirects().then((redirects) => {
-      sendResponse({ redirects });
-    }).catch((error) => {
-      console.log("Error fetching redirects from IndexedDB:", error);
-      sendResponse({ redirects: [] });
-    });
-    return true; // keep the message channel open for async response
   }
 });

@@ -13,6 +13,7 @@ function anchor(href, eligible = true) {
 function start(links, redirects = rules) {
   let observer;
   let listener;
+  let storageListener;
   let requests = 0;
   vm.runInNewContext(readFileSync('js/content.js', 'utf8'), {
     document: { querySelectorAll: () => links, documentElement: {} },
@@ -21,13 +22,20 @@ function start(links, redirects = rules) {
       observe() {}
       disconnect() {}
     },
-    chrome: { runtime: {
-      sendMessage(message, callback) { requests++; callback({ redirects }); },
-      onMessage: { addListener(callback) { listener = callback; } },
-    } }, stripRedirect, console,
+    chrome: {
+      runtime: { onMessage: { addListener(callback) { listener = callback; } } },
+      storage: {
+        onChanged: { addListener(callback) { storageListener = callback; } },
+        // Synchronous thenable keeps these tests free of microtask plumbing.
+        local: { get() {
+          requests++;
+          return { then(callback) { callback({ redirects }); return { catch() {} }; } };
+        } },
+      },
+    }, stripRedirect, console,
   });
   return { mutate(records) { observer?.(records); },
-    message(value) { listener?.(value, {}, () => {}); },
+    storageChange(changes) { storageListener?.(changes, 'local'); },
     get requests() { return requests; },
     activity() { let response; listener?.({ type: 'getActivity' }, {}, value => { response = value; }); return response; } };
 }
@@ -51,9 +59,20 @@ test('changed rules update open links and restore previous rewrites', () => {
   const link = anchor(original);
   const page = start([link]);
   assert.equal(link.href, 'https://www.amazon.ca/dp/TEST');
-  page.message({ type: 'redirectRulesUpdated', redirects: [] });
+  page.storageChange({ redirects: { newValue: [] } });
   assert.equal(link.href, original);
-  page.message({ type: 'redirectRulesUpdated', redirects: rules });
+  page.storageChange({ redirects: { newValue: rules } });
+  assert.equal(link.href, 'https://www.amazon.ca/dp/TEST');
+});
+
+test('turning link cleaning off restores links and on cleans them again', () => {
+  const original = 'https://www.amazon.ca/dp/TEST?tag=rfd';
+  const link = anchor(original);
+  const page = start([link]);
+  page.storageChange({ linkCleaningEnabled: { newValue: false } });
+  assert.equal(link.href, original);
+  assert.equal(page.activity().enabled, false);
+  page.storageChange({ linkCleaningEnabled: { newValue: true } });
   assert.equal(link.href, 'https://www.amazon.ca/dp/TEST');
 });
 
