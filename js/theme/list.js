@@ -12,10 +12,11 @@
     }
   }
   function enhance(root, journal) {
-    const rows = root.matches?.('li.topic-card.topic[data-thread-id]') ? [root] : [...root.querySelectorAll('li.topic-card.topic[data-thread-id]')];
-    const classicRow = root.closest?.('li.row.topic[data-thread-id]');
-    const classicRows = classicRow ? [classicRow] : [...root.querySelectorAll('li.row.topic[data-thread-id]')];
-    if (root.matches?.('#forum-topics.forum-topics')) journal.setAttribute(root, 'data-rfdm-role', 'list');
+    const { SELECTORS } = api.adapters;
+    const rows = root.matches?.(SELECTORS.row) ? [root] : [...root.querySelectorAll(SELECTORS.row)];
+    const classicRow = root.closest?.(SELECTORS.classicRow);
+    const classicRows = classicRow ? [classicRow] : [...root.querySelectorAll(SELECTORS.classicRow)];
+    if (root.matches?.(SELECTORS.list)) journal.setAttribute(root, 'data-rfdm-role', 'list');
     for (const row of rows) {
       const primary = row.querySelector('a.topic-card-info.thread_info[href]');
       if (!primary) continue;

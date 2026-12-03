@@ -106,7 +106,8 @@
           try {
             api.adapters.enhanceShell(document, match, journal, node);
             if (!match.root.contains(node)) continue;
-            const selector = match.kind === 'thread' ? 'article.thread_post[id]' : match.kind === 'list' ? 'li.topic-card.topic[data-thread-id]' : 'li.row.topic[data-thread-id]';
+            const { SELECTORS } = api.adapters;
+            const selector = match.kind === 'thread' ? SELECTORS.post : match.kind === 'list' ? SELECTORS.row : SELECTORS.classicRow;
             containers.add(node.closest?.(selector) || node);
           } catch (error) { console.warn('RFD appearance:', error); }
         }

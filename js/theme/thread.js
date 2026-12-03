@@ -1,7 +1,8 @@
 (() => {
   const api = globalThis.RFDModern ||= {};
   function enhance(root, journal) {
-    const posts = root.matches?.('article.thread_post[id]') ? [root] : [...root.querySelectorAll('article.thread_post[id]')];
+    const { SELECTORS } = api.adapters;
+    const posts = root.matches?.(SELECTORS.post) ? [root] : [...root.querySelectorAll(SELECTORS.post)];
     for (const post of posts) {
       if (!post.querySelector('.post_body .post_content')) continue;
       journal.setAttribute(post, 'data-rfdm-role', 'post');

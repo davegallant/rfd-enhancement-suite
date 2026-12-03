@@ -1,7 +1,7 @@
 (() => {
   const root = globalThis.RFDModern ||= {};
   const SELECTORS = Object.freeze({
-    list: '#forum-topics.forum-topics', row: 'li.topic-card.topic[data-thread-id]',
+    list: '#forum-topics.forum-topics', row: 'li.topic-card.topic[data-thread-id]', classicRow: 'li.row.topic[data-thread-id]',
     thread: 'article#thread.thread_details', post: 'article.thread_post[id]',
     promotion: '.ad_box, .ad_sponsored_deal', signature: '.signature',
   });
@@ -18,7 +18,7 @@
     const list = document.querySelector(SELECTORS.list);
     if (list && document.querySelector('#partition_forums')?.contains(list) && list.querySelector(SELECTORS.row + ' a.topic-card-info.thread_info[href]')) return { kind: 'list', variant: 'card-v1', root: list };
     const classic = document.querySelector('#site_container.hot_deals_page #partition_forums .forums_layout .topiclist.topics');
-    if (classic?.querySelector('li.row.topic[data-thread-id] a[href]')) return { kind: 'classic-list', variant: 'classic-sidebar-v1', root: classic };
+    if (classic?.querySelector(SELECTORS.classicRow + ' a[href]')) return { kind: 'classic-list', variant: 'classic-sidebar-v1', root: classic };
     if (url.pathname === '/') {
       const home = document.querySelector('#site_content.with_sidebar > #partition_forums > .forums_layout');
       if (home?.querySelector(':scope > .primary_content') && home.querySelector(':scope > .sidebar_content')) return { kind: 'home', variant: 'forum-home-v1', root: home };
