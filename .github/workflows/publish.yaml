@@ -69,7 +69,7 @@ jobs:
       - run: npm run build
       - uses: actions/upload-artifact@v7
         with:
-          name: chrome-package
+          name: extension-package
           path: web-ext-artifacts/*.zip
           if-no-files-found: error
 
@@ -80,7 +80,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: chrome-package
+          name: extension-package
           path: dist
       - name: Upload and submit to Chrome Web Store
         env:
@@ -139,19 +139,16 @@ jobs:
     if: needs.credentials.outputs.firefox == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
-          ref: ${{ inputs.tag || github.ref }}
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          cache: npm
-      - run: npm ci
-      - name: Build Firefox package
+          name: extension-package
+          path: dist
+      - name: Find package
         id: firefox-package
         run: |
-          npm run build
-          echo "target=$(ls web-ext-artifacts/*.zip)" >> "$GITHUB_OUTPUT"
+          PACKAGE=$(find dist -maxdepth 1 -type f -name '*.zip' -print -quit)
+          test -n "$PACKAGE"
+          echo "target=$PACKAGE" >> "$GITHUB_OUTPUT"
       - name: Submit to Firefox Add-ons
         uses: kewisch/action-web-ext@v2
         with:
@@ -162,3 +159,36 @@ jobs:
           apiSecret: ${{ secrets.AMO_JWT_SECRET }}
           timeout: 900000
           approvalTimeout: 0
+
+  github-release:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: extension-package
+          path: dist
+      - name: Create or update GitHub Release
+        run: |
+          VERSION="${TAG#v}"
+          awk -v v="$VERSION" '$0 ~ "^## "v"( |$)" {f=1; next} f && /^## / {exit} f' CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md || { echo "::error::CHANGELOG.md has no section for $VERSION"; exit 1; }
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" --title "$TAG" --notes-file notes.md --verify-tag
+          fi
+          gh release upload "$TAG" dist/*.zip --clobber
+      - name: Verify release
+        run: |
+          gh release list --limit 20 --json tagName,name,isLatest \
+            | jq -e --arg tag "$TAG" '.[] | select(.tagName == $tag and .name == $tag)'
