@@ -5,12 +5,13 @@
     "web-ext": "^10.8.0"
   },
   "scripts": {
-    "test": "node --test 'test/unit/*.test.js'",
+    "build": "npm run stage && web-ext build --overwrite-dest --source-dir dist/extension --artifacts-dir web-ext-artifacts",
     "build:userscript": "node scripts/build-userscript.mjs",
+    "lint": "npm run stage && web-ext lint --source-dir dist/extension",
+    "sign": "npm run stage && web-ext sign --source-dir dist/extension",
+    "stage": "node scripts/stage-extension.mjs",
     "start:firefox": "web-ext run --source-dir .",
-    "build": "web-ext build --overwrite-dest --source-dir .",
-    "lint": "web-ext lint --source-dir .",
-    "sign": "web-ext sign --source-dir .",
+    "test": "node --test 'test/unit/*.test.js'",
     "test:browser": "playwright test"
   }
 }

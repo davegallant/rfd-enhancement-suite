@@ -10,3 +10,6 @@ playwright-report/
 .DS_Store
 
 .brave-profile/
+
+dist/
+web-ext-artifacts/
