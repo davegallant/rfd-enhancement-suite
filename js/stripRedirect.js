@@ -1,6 +1,6 @@
 function isHttpUrl(url) {
   try {
-    return /^https?:\/\//i.test(url) && ['http:', 'https:'].includes(new URL(url).protocol);
+    return ['http:', 'https:'].includes(new URL(url).protocol);
   } catch { return false; }
 }
 
@@ -41,14 +41,15 @@ function compileRules(redirectRegex) {
   if (compiledRuleSets.has(redirectRegex)) return compiledRuleSets.get(redirectRegex);
   const rules = [];
   for (const rule of redirectRegex) {
+    if (!rule || typeof rule !== 'object') continue;
     try {
-      if (typeof rule?.pattern === 'string' || typeof rule?.host === 'string' || Array.isArray(rule?.hosts) || Array.isArray(rule?.hostSuffixes) || typeof rule?.hostPattern === 'string') rules.push({
+      rules.push({
         regex: rule.pattern ? new RegExp(rule.pattern) : null,
         hostRegex: rule.hostPattern ? new RegExp(rule.hostPattern) : null,
         pathRegex: rule.pathPattern ? new RegExp(rule.pathPattern) : null,
         name: rule.name || 'Unnamed rule', rule,
       });
-    } catch { /* Ignore invalid legacy cached rules. */ }
+    } catch { /* Skip rules whose patterns do not compile. */ }
   }
   compiledRuleSets.set(redirectRegex, rules);
   return rules;
