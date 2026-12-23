@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Check for rule updates when the browser starts if the last successful update is over 6 hours old. Firefox drops scheduled checks when it closes, so short sessions never updated.
+- Remove `linkCode`, `linkId` and `ascsubtag` from Amazon links, and `utm_*`, `gclid` and `fbclid` from links to any site.
+- Leave a URL exactly as written when a parameter rule matches its host but removes nothing.
+
 ## 1.6.0 - 2026-12-02
 
 - Tampermonkey userscript now also cleans links added after the page loads and uses the same link selector as the extension.

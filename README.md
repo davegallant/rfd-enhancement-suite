@@ -39,7 +39,7 @@ Settings persist across supported tabs, and **Reset appearance** restores the de
 
 ## How it works
 
-When link cleaning is on, the extension checks forum post and deal-button links against its [redirect rules](redirects.json). A `go.redirectingat.com` link wrapping an Amazon product URL becomes the direct `amazon.ca/dp/...` link, and Amazon rules strip selected tracking parameters while preserving unrelated query values, seller and variant info, URL fragments and search keywords. Visible link text is updated when it shows the full original URL.
+When link cleaning is on, the extension checks forum post and deal-button links against its [redirect rules](redirects.json). A `go.redirectingat.com` link wrapping an Amazon product URL becomes the direct `amazon.ca/dp/...` link, and Amazon rules strip selected tracking parameters while preserving unrelated query values, seller and variant info, URL fragments and search keywords. Common campaign parameters (`utm_*`, `gclid`, `fbclid`) are removed from links to any site. Visible link text is updated when it shows the full original URL.
 
 Turning cleaning off stops new rewrites and restores previously cleaned links the site hasn't changed since; turning it back on resumes. Reload any RFD tabs that were open before installation.
 
@@ -51,7 +51,7 @@ Turning cleaning off stops new rewrites and restores previously cleaned links th
 - **Rules status:** last successful update or error. Bundled rules cover fresh installs and failed updates.
 - **Rules URL:** validate and use a trusted JSON rules file, or **Use default** to restore the bundled source. Open forum pages pick up changed rules automatically.
 
-Rules are re-checked every 6 hours and open forum pages pick up changes immediately; failed downloads keep the last valid rules and surface the error in the popup.
+Rules are re-checked every 6 hours, and at browser startup if the last update is older than that. Failed downloads keep the last valid rules and surface the error in the popup, and open forum pages pick up changes immediately.
 
 ## Running from source
 
