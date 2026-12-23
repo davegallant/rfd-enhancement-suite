@@ -2,24 +2,45 @@
 
 ## Unreleased
 
-- Check for rule updates when the browser starts if the last successful update is over 6 hours old. Firefox drops scheduled checks when it closes, so short sessions never updated.
+Removes more tracking from links and keeps link rules up to date in Firefox.
+
+### New
+
 - Remove `linkCode`, `linkId` and `ascsubtag` from Amazon links, and `utm_*`, `gclid` and `fbclid` from links to any site.
-- Leave a URL exactly as written when a parameter rule matches its host but removes nothing.
+
+### Fixed
+
+- Firefox now gets rule updates even if you never keep it open for 6 hours. Rules are checked when the browser starts if the last successful update is over 6 hours old.
+- The link tester no longer reports a change when a parameter rule matches a site but removes nothing.
+
+### Internal
+
 - Run the browser tests before publishing, and pin the Firefox publishing action to a commit.
 
 ## 1.6.0 - 2026-12-02
 
-- Tampermonkey userscript now also cleans links added after the page loads and uses the same link selector as the extension.
-- Tampermonkey userscript version now follows the extension version instead of the build date.
-- Remove the one-time import of rules from the pre-1.1 database and the automatic move from the old rules repository URL. Installs that still use the old URL keep it; reset the rules URL in the popup if needed.
-- Content scripts read link rules straight from extension storage and react to changes, replacing the background messaging and the broadcast to every open tab. Bundled rules are seeded into storage on install.
-- Store the rules URL only when it is custom, so installs on the default follow future changes to the default URL. A stored copy of the default is removed on upgrade.
+Link cleaning works from the first page you open after installing, and open tabs pick up new rules right away. Now requires Firefox 140 or Firefox for Android 142.
+
+### New
+
+- Open forum tabs apply rule changes immediately, and bundled rules are ready as soon as the extension is installed.
+- The Tampermonkey userscript also cleans links added after the page loads, and uses the same link selector as the extension.
+
+### Fixed
+
+- Fix the popup's stale "What's new in 1.3" link and stop hard-coding the version on the update page.
+
+### Internal
+
+- Content scripts read link rules straight from extension storage and react to changes, replacing the background messaging and the broadcast to every open tab.
 - Check for rule updates every 6 hours instead of hourly.
+- Store the rules URL only when it is custom, so installs on the default follow future changes to the default URL. A stored copy of the default is removed on upgrade.
+- Remove the one-time import of rules from the pre-1.1 database and the automatic move from the old rules repository URL. Installs that still use the old URL keep it; reset the rules URL in the popup if needed.
 - Rename the Compact layout setting from `rfdm.enabled` to `rfdm.compactLayout`; the old key is read until the next settings save migrates it. Drop the version 1 settings migration and the cleanup of long-removed appearance keys.
 - Load each forum content script once (settings were injected twice) and ship the Classic layout additions in its stylesheet instead of an inline style.
 - Use the sized icons for the toolbar button and drop the duplicate `icon.png`.
-- Require Firefox 140 / Firefox for Android 142, the first versions that support the declared data collection permissions.
-- Fix the popup's stale "What's new in 1.3" link and stop hard-coding the version on the update page.
+- The minimum Firefox versions are the first that support the declared data collection permissions.
+- The Tampermonkey userscript version follows the extension version instead of the build date.
 - Build the store package from an allowlist staged in `dist/extension` instead of an ignore list.
 - Merge the build, lint, and test workflows into one CI workflow and cache Playwright browsers. The publish workflow now builds one package for both stores and creates the GitHub Release from the changelog.
 
