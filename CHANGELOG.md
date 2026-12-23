@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.7.0 - 2026-12-22
 
-Updates no longer open a new tab.
+Repairs Classic layout after recent RFD changes, and updates no longer open a new tab.
 
 ### New
 

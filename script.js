@@ -7,7 +7,7 @@
 // @match        *://forums.redflagdeals.com/*
 // @namespace    https://github.com/davegallant/rfd-enhancement-suite
 // @updateURL    https://raw.githubusercontent.com/davegallant/rfd-enhancement-suite/main/script.js
-// @version      1.6.1
+// @version      1.7.0
 // ==/UserScript==
 
 (function() {
