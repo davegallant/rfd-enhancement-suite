@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.6.1 - 2026-12-22
 
 Removes more tracking from links and keeps link rules up to date in Firefox.
 
