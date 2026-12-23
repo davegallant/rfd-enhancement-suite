@@ -7,6 +7,7 @@
   "scripts": {
     "build": "npm run stage && web-ext build --overwrite-dest --source-dir dist/extension --artifacts-dir web-ext-artifacts",
     "build:userscript": "node scripts/build-userscript.mjs",
+    "build:whats-new": "node scripts/build-whats-new.mjs",
     "lint": "npm run stage && web-ext lint --source-dir dist/extension",
     "sign": "npm run stage && web-ext sign --source-dir dist/extension",
     "stage": "node scripts/stage-extension.mjs",

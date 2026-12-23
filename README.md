@@ -28,7 +28,7 @@ Discussion text defaults to 17 px. Use your browser’s zoom controls to adjust 
 
 Prefer RFD’s previous thread look? Turn on **Classic layout** in the popup. It replaces Compact layout and reloads open RFD tabs when changed.
 
-Settings persist across supported tabs, and **Reset appearance** restores the defaults above. Turning Compact layout off leaves cleanup and link cleaning active. Turning Remove clutter off reveals promotions, sidebars, the footer, signatures and secondary author details without discarding your individual preferences. The popup links to the latest update page, and patch releases update quietly without opening a new tab. Note that RFD sometimes omits signature markup itself; the extension can only hide signatures present in the page.
+Settings persist across supported tabs, and **Reset appearance** restores the defaults above. Turning Compact layout off leaves cleanup and link cleaning active. Turning Remove clutter off reveals promotions, sidebars, the footer, signatures and secondary author details without discarding your individual preferences. After a feature update, the toolbar icon shows a **NEW** badge until you open the popup, which links to what changed; patch releases update quietly. Note that RFD sometimes omits signature markup itself; the extension can only hide signatures present in the page.
 
 ### Quick test in a Chromium browser
 
@@ -101,7 +101,7 @@ The project began as a [Tampermonkey](https://www.tampermonkey.net/) userscript.
 
 The [publish workflow](.github/workflows/publish.yaml) runs for `v*` tags (the tag must match [manifest.json](manifest.json)) and can be triggered manually. It runs the unit and browser tests, lints, and builds one package, submits it to each store with credentials configured, and creates the matching GitHub Release (title `vX.Y.Z`, notes from that version's changelog section, package attached). The Chrome job reports upload/submission states and API errors; a successful submission may still await store review.
 
-To release: complete the [live browser release checks](docs/testing/modern-rfd-manual.md), bump the manifest version, update the changelog, and tag.
+To release: complete the [live browser release checks](docs/testing/modern-rfd-manual.md), bump the manifest version, update the changelog, run `npm run build:userscript` and `npm run build:whats-new`, and tag. The What's new page is generated from the changelog's New and Fixed entries.
 
 Set the Actions variable `CHROME_PUBLISH_PAUSED` to `true` to skip Chrome submissions while an earlier version is under review (GitHub releases and Firefox submissions continue); clear it before manually publishing the latest tag to Chrome.
 

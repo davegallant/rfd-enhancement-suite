@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+Updates no longer open a new tab.
+
+### New
+
+- After a feature update, the toolbar icon shows a NEW badge and the popup links to what changed, instead of a tab opening on its own.
+- The What's new page lists every change in the current version series.
+
+### Fixed
+
+- Classic layout no longer shows a mix of RFD's old and new thread styles, and the reply date is back on the left of the red bar.
+
+### Internal
+
+- Generate the What's new page from the changelog with `npm run build:whats-new`; a unit test fails when it is out of date.
+
 ## 1.6.1 - 2026-12-22
 
 Removes more tracking from links and keeps link rules up to date in Firefox.

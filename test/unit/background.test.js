@@ -5,16 +5,18 @@ const vm = require('node:vm');
 
 const HOUR = 60 * 60 * 1000;
 
-function setup(updateStatus) {
+function setup(updateStatus, version = '1.0.0') {
   const data = updateStatus ? { updateStatus } : {};
   const listeners = {};
   const event = name => ({ addListener: fn => { listeners[name] = fn; } });
   const alarms = [];
   const requests = [];
+  const announcements = [];
   const context = vm.createContext({ console: { ...console, error() {} }, URL, Date,
+    announceUpdate: async version => { announcements.push(version); }, restoreUpdateBadge: async () => {},
     chrome: {
       alarms: { onAlarm: event('alarm'), get: (name, done) => done(undefined), create: (name, options) => alarms.push({ name, ...options }) },
-      runtime: { onInstalled: event('installed'), onStartup: event('startup'), onMessage: event('message'), getURL: path => path },
+      runtime: { onInstalled: event('installed'), onStartup: event('startup'), onMessage: event('message'), getURL: path => path, getManifest: () => ({ version }) },
       storage: { local: {
         async get(keys) { return Object.fromEntries([keys].flat().filter(key => key in data).map(key => [key, data[key]])); },
         async set(values) { Object.assign(data, values); },
@@ -24,9 +26,9 @@ function setup(updateStatus) {
     fetch: async url => { requests.push(url); return { ok: true, json: async () => [] }; },
   });
   const source = readFileSync('js/utils.js', 'utf8').replaceAll('export ', '') +
-    readFileSync('js/background.js', 'utf8').replace(/^import .*$/m, '');
+    readFileSync('js/background.js', 'utf8').replace(/^import .*$/gm, '');
   vm.runInContext(source, context);
-  return { listeners, alarms, requests, data };
+  return { listeners, alarms, requests, data, announcements };
 }
 
 const settle = () => new Promise(resolve => setImmediate(resolve));
@@ -58,4 +60,18 @@ test('the alarm updates rules regardless of age', async () => {
   listeners.alarm({ name: 'update-redirects' });
   await settle();
   assert.equal(requests.length, 1);
+});
+
+test('feature updates are announced without opening a tab; patches and installs stay quiet', async () => {
+  for (const [details, version, announced] of [
+    [{ reason: 'update', previousVersion: '1.6.1' }, '1.7.0', ['1.7.0']],
+    [{ reason: 'update', previousVersion: '1.7.0' }, '1.7.1', []],
+    [{ reason: 'update', previousVersion: '1.7.0' }, '1.7.0', []],
+    [{ reason: 'install' }, '1.7.0', []],
+  ]) {
+    const { listeners, announcements } = setup(undefined, version);
+    listeners.installed(details);
+    await settle();
+    assert.deepEqual(announcements, announced, JSON.stringify(details));
+  }
 });

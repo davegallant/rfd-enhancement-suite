@@ -1,10 +1,11 @@
 import { updateRedirects, initStorage, storageGet } from "../js/utils.js"
+import { announceUpdate, restoreUpdateBadge } from "../js/updateNotice.js"
 
 const ALARM = 'update-redirects';
 const UPDATE_PERIOD_MINUTES = 360;
 
-// True when moving to a release with a higher major or minor version, so the
-// update page appears for feature releases while patch releases stay quiet.
+// True when moving to a release with a higher major or minor version, so
+// feature releases are announced while patch releases stay quiet.
 function isNewerMinorOrMajor(previous, current) {
   const parse = version => String(version).split('.').map(Number);
   const [previousMajor = 0, previousMinor = 0] = parse(previous);
@@ -41,15 +42,14 @@ chrome.runtime.onInstalled.addListener((details) => {
   setAlarm();
   const version = chrome.runtime.getManifest().version;
   if (details.reason === 'update' && details.previousVersion && isNewerMinorOrMajor(details.previousVersion, version)) {
-    chrome.tabs.create({ url: chrome.runtime.getURL('html/whats-new.html') }, () => {
-      if (chrome.runtime.lastError) console.warn('Could not open the update page:', chrome.runtime.lastError.message);
-    });
+    announceUpdate(version).catch(console.error);
   }
 });
 
 chrome.runtime.onStartup.addListener(() => {
   setAlarm();
   updateIfStale().catch(console.error);
+  restoreUpdateBadge().catch(console.error);
 });
 
 // The popup delegates rule updates here so they finish even if it closes.

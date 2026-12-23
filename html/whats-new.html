@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- Generated from CHANGELOG.md by scripts/build-whats-new.mjs. Do not edit. -->
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -9,10 +10,34 @@
 <body>
   <main>
     <p class="eyebrow">RFD Enhancement Suite</p>
-    <h1>Faster, steadier link cleaning.</h1>
-    <p>Link cleaning now works from the first page you open after installing, picks up rule updates in open tabs right away, and checks for new rules every 6 hours. Your appearance settings carry over unchanged.</p>
-    <p>Open the extension popup to customize cleanup. Use browser zoom to adjust page size. Reload any forum tabs that were open during the upgrade.</p>
-    <p><a href="https://forums.redflagdeals.com/hot-deals-f9/">Open Hot Deals</a></p>
+    <h1>What's new in 1.6</h1>
+    <section>
+      <h2>1.6.1 <time datetime="2026-12-22">2026-12-22</time></h2>
+      <p>Removes more tracking from links and keeps link rules up to date in Firefox.</p>
+      <h3>New</h3>
+      <ul>
+        <li>Remove <code>linkCode</code>, <code>linkId</code> and <code>ascsubtag</code> from Amazon links, and <code>utm_*</code>, <code>gclid</code> and <code>fbclid</code> from links to any site.</li>
+      </ul>
+      <h3>Fixed</h3>
+      <ul>
+        <li>Firefox now gets rule updates even if you never keep it open for 6 hours. Rules are checked when the browser starts if the last successful update is over 6 hours old.</li>
+        <li>The link tester no longer reports a change when a parameter rule matches a site but removes nothing.</li>
+      </ul>
+    </section>
+    <section>
+      <h2>1.6.0 <time datetime="2026-12-02">2026-12-02</time></h2>
+      <p>Link cleaning works from the first page you open after installing, and open tabs pick up new rules right away. Now requires Firefox 140 or Firefox for Android 142.</p>
+      <h3>New</h3>
+      <ul>
+        <li>Open forum tabs apply rule changes immediately, and bundled rules are ready as soon as the extension is installed.</li>
+        <li>The Tampermonkey userscript also cleans links added after the page loads, and uses the same link selector as the extension.</li>
+      </ul>
+      <h3>Fixed</h3>
+      <ul>
+        <li>Fix the popup's stale &quot;What's new in 1.3&quot; link and stop hard-coding the version on the update page.</li>
+      </ul>
+    </section>
+    <p><a href="https://github.com/davegallant/rfd-enhancement-suite/releases">All releases</a></p>
   </main>
 </body>
 </html>

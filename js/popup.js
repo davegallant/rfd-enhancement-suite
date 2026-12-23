@@ -1,4 +1,5 @@
 import { storageGet, getRedirects, DEFAULT_CONFIG_URL } from "../js/utils.js"
+import { initUpdateNotice } from "../js/updateNotice.js"
 
 // stripRedirect.js is loaded as a classic script before this module in
 // popup.html (content scripts rely on its bare globals); the popup reads the
@@ -53,6 +54,7 @@ async function showActivity() {
 }
 
 showUpdateStatus();
+initUpdateNotice(document).catch(console.error);
 
 const cleaningKey = 'linkCleaningEnabled';
 const cleaningToggle = document.getElementById('link-cleaning-enabled');

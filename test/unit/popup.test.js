@@ -22,6 +22,7 @@ async function popup({ activity, status, unavailable = false } = {}) {
       getElementById(id) { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); },
       createElement: () => element(),
     },
+    initUpdateNotice: async () => {},
     storageGet: async key => key === 'updateStatus' ? status : undefined,
     DEFAULT_CONFIG_URL: 'https://example.com/rules', updateRedirects: async () => [],
     getRedirects: async () => [{ name: 'Remove tag', pattern: '(?<baseUrl>https://shop.com/item)\\?tag=.*' }],

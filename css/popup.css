@@ -40,6 +40,9 @@ body {
 h1 { margin: 0; font-size: 18px; line-height: 1.1; }
 .popup-header p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
 h2 { margin: 18px 0 8px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+#update-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; font-size: 13px; }
+#update-notice[hidden] { display: none; }
+#update-notice-dismiss { padding: 0 7px; border-color: transparent; background: none; color: var(--muted); font-size: 18px; line-height: 1.3; }
 .page-activity { margin: 0; padding: 11px 12px; border-radius: 8px; background: var(--surface-muted); font-size: 13px; }
 #appearance-page-status, #appearance-status, #link-cleaning-status { margin: 6px 0; color: var(--muted); font-size: 12px; }
 #appearance-page-status:empty, #appearance-status:empty, #link-cleaning-status:empty { display: none; }
