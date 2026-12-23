@@ -1,4 +1,4 @@
-import { updateRedirects, initStorage } from "../js/utils.js"
+import { updateRedirects, initStorage, storageGet } from "../js/utils.js"
 
 const ALARM = 'update-redirects';
 const UPDATE_PERIOD_MINUTES = 360;
@@ -22,6 +22,16 @@ function setAlarm() {
   });
 }
 
+// Firefox drops alarms when it closes, so a new alarm alone would never fire in
+// sessions shorter than the update period.
+async function updateIfStale() {
+  const status = await storageGet('updateStatus');
+  const age = Date.now() - Date.parse(status?.lastSuccess);
+  // A missing, invalid, or future timestamp also counts as stale.
+  if (age >= 0 && age < UPDATE_PERIOD_MINUTES * 60 * 1000) return;
+  await updateRedirects();
+}
+
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === ALARM) updateRedirects().catch(console.error);
 });
@@ -39,6 +49,7 @@ chrome.runtime.onInstalled.addListener((details) => {
 
 chrome.runtime.onStartup.addListener(() => {
   setAlarm();
+  updateIfStale().catch(console.error);
 });
 
 // The popup delegates rule updates here so they finish even if it closes.
