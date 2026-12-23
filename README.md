@@ -99,7 +99,7 @@ The project began as a [Tampermonkey](https://www.tampermonkey.net/) userscript.
 
 ## Store publishing
 
-The [publish workflow](.github/workflows/publish.yaml) runs for `v*` tags (the tag must match [manifest.json](manifest.json)) and can be triggered manually. It tests, lints, and builds one package, submits it to each store with credentials configured, and creates the matching GitHub Release (title `vX.Y.Z`, notes from that version's changelog section, package attached). The Chrome job reports upload/submission states and API errors; a successful submission may still await store review.
+The [publish workflow](.github/workflows/publish.yaml) runs for `v*` tags (the tag must match [manifest.json](manifest.json)) and can be triggered manually. It runs the unit and browser tests, lints, and builds one package, submits it to each store with credentials configured, and creates the matching GitHub Release (title `vX.Y.Z`, notes from that version's changelog section, package attached). The Chrome job reports upload/submission states and API errors; a successful submission may still await store review.
 
 To release: complete the [live browser release checks](docs/testing/modern-rfd-manual.md), bump the manifest version, update the changelog, and tag.
 

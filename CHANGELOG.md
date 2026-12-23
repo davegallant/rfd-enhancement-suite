@@ -5,6 +5,7 @@
 - Check for rule updates when the browser starts if the last successful update is over 6 hours old. Firefox drops scheduled checks when it closes, so short sessions never updated.
 - Remove `linkCode`, `linkId` and `ascsubtag` from Amazon links, and `utm_*`, `gclid` and `fbclid` from links to any site.
 - Leave a URL exactly as written when a parameter rule matches its host but removes nothing.
+- Run the browser tests before publishing, and pin the Firefox publishing action to a commit.
 
 ## 1.6.0 - 2026-12-02
 

@@ -73,8 +73,27 @@ jobs:
           path: web-ext-artifacts/*.zip
           if-no-files-found: error
 
+  browser-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox
+      - run: npm run test:browser
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: browser-test-results
+          path: test-results/
+
   publish-chrome:
-    needs: [credentials, package]
+    needs: [credentials, package, browser-test]
     if: needs.credentials.outputs.chrome == 'true' && vars.CHROME_PUBLISH_PAUSED != 'true'
     runs-on: ubuntu-latest
     steps:
@@ -135,7 +154,7 @@ jobs:
           jq -r '.warningInfo.warnings[]? | "Chrome Web Store warning: \(.reason): \(.description)"' "$RESPONSE"
 
   publish-firefox:
-    needs: [credentials, package]
+    needs: [credentials, package, browser-test]
     if: needs.credentials.outputs.firefox == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -150,7 +169,7 @@ jobs:
           test -n "$PACKAGE"
           echo "target=$PACKAGE" >> "$GITHUB_OUTPUT"
       - name: Submit to Firefox Add-ons
-        uses: kewisch/action-web-ext@v2
+        uses: kewisch/action-web-ext@84a13bb9e1b6108c43788ba091c41ca1dba6ad45 # v2.0
         with:
           cmd: sign
           source: ${{ steps.firefox-package.outputs.target }}
@@ -161,7 +180,7 @@ jobs:
           approvalTimeout: 0
 
   github-release:
-    needs: package
+    needs: [package, browser-test]
     runs-on: ubuntu-latest
     permissions:
       contents: write
