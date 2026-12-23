@@ -18,7 +18,7 @@
 
     const REDIRECT_REGEX = [
   { "name": "Amazon redirect", "hostSuffixes": ["amazon.ca", "amazon.com"], "pathPattern": "^/gp/redirect\\.html$", "destinationParam": "location" },
-  { "name": "Amazon tracking", "hostSuffixes": ["amazon.ca", "amazon.com"], "removeParams": ["tag", "ref", "ref_", "social_share"], "removePathRef": true },
+  { "name": "Amazon tracking", "hostSuffixes": ["amazon.ca", "amazon.com"], "removeParams": ["tag", "ref", "ref_", "social_share", "linkCode", "linkId", "ascsubtag"], "removePathRef": true },
   { "name": "Amazon product tracking", "hostSuffixes": ["amazon.ca", "amazon.com"], "pathPattern": "/(?:dp|gp/product)/[A-Z0-9]+(?:/|$)", "removeParams": ["crid", "dib", "dib_tag", "keywords", "keywor", "qid", "sprefix"] },
   { "name": "URL affiliate redirect", "hosts": ["go.redirectingat.com", "www.kqzyfj.com", "www.dpbolvw.net", "www.jdoqocy.com", "www.anrdoezrs.net", "www.tkqlhce.com", "www.pjtra.com", "www.pjatr.com", "www.pntra.com", "www.pntrs.com", "www.pntrac.com"], "hostSuffixes": ["avantlink.com"], "destinationParam": "url" },
   { "name": "U affiliate redirect", "hosts": ["the-home-depot-ca.pxf.io", "staplescanada.4u8mqw.net", "www.mkr3.net", "www.fintelconnect.com", "www.c2ukkg.net", "www.dodxnr.net"], "hostSuffixes": ["sjv.io", "ldw66v.net", "evyy.net", "pxf.io", "njih.net"], "destinationParam": "u" },
@@ -29,7 +29,8 @@
   { "name": "DoubleClick redirect", "host": "adclick.g.doubleclick.net", "destinationParam": "adurl" },
   { "name": "Best Buy redirect", "hostPattern": "^bestbuyca\\.[a-zA-Z0-9-]+\\.net$", "destinationParam": "u" },
   { "name": "Canadian Tire redirect", "hostPattern": "^imp\\.i[0-9]+\\.net$", "destinationParam": "u" },
-  { "name": "RFD subId1 tracking param", "pattern": "(?<baseUrl>https?://\\S+?)[&?]subId1=[^&]*(?:&(?<rest>\\S+))?$" }
+  { "name": "RFD subId1 tracking param", "pattern": "(?<baseUrl>https?://\\S+?)[&?]subId1=[^&]*(?:&(?<rest>\\S+))?$" },
+  { "name": "Campaign tracking", "hostPattern": ".", "removeParams": ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "utm_id", "gclid", "fbclid"] }
 ]
 ;
 
@@ -48,16 +49,26 @@ function applyRedirectRule(input, rule, groups) {
   if (rule.destinationParam || rule.removeParams || rule.removePathRef) {
     const parsed = new URL(input);
     if (rule.destinationParam) return parsed.searchParams.get(rule.destinationParam);
+    let changed = false;
     if (rule.removeParams) {
       // Filter raw pairs so retained values are never decoded or re-encoded.
-      const retained = parsed.search.slice(1).split('&').filter(pair => {
+      const pairs = parsed.search.slice(1).split('&');
+      const retained = pairs.filter(pair => {
         const key = new URLSearchParams(pair).keys().next().value;
         return !rule.removeParams.includes(key);
       });
-      parsed.search = retained.join('&');
+      if (retained.length !== pairs.length) {
+        parsed.search = retained.join('&');
+        changed = true;
+      }
     }
-    if (rule.removePathRef) parsed.pathname = parsed.pathname.replace(/\/ref=[^/]*$/, '');
-    return parsed.href;
+    const pathRef = /\/ref=[^/]*$/;
+    if (rule.removePathRef && pathRef.test(parsed.pathname)) {
+      parsed.pathname = parsed.pathname.replace(pathRef, '');
+      changed = true;
+    }
+    // Serializing normalizes the URL, so only do it when something was removed.
+    return changed ? parsed.href : input;
   }
   let destination = groups.baseUrl;
   if (groups.rest) destination += (destination.includes('?') ? '&' : '?') + groups.rest;

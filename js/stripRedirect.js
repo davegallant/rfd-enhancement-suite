@@ -13,16 +13,26 @@ function applyRedirectRule(input, rule, groups) {
   if (rule.destinationParam || rule.removeParams || rule.removePathRef) {
     const parsed = new URL(input);
     if (rule.destinationParam) return parsed.searchParams.get(rule.destinationParam);
+    let changed = false;
     if (rule.removeParams) {
       // Filter raw pairs so retained values are never decoded or re-encoded.
-      const retained = parsed.search.slice(1).split('&').filter(pair => {
+      const pairs = parsed.search.slice(1).split('&');
+      const retained = pairs.filter(pair => {
         const key = new URLSearchParams(pair).keys().next().value;
         return !rule.removeParams.includes(key);
       });
-      parsed.search = retained.join('&');
+      if (retained.length !== pairs.length) {
+        parsed.search = retained.join('&');
+        changed = true;
+      }
     }
-    if (rule.removePathRef) parsed.pathname = parsed.pathname.replace(/\/ref=[^/]*$/, '');
-    return parsed.href;
+    const pathRef = /\/ref=[^/]*$/;
+    if (rule.removePathRef && pathRef.test(parsed.pathname)) {
+      parsed.pathname = parsed.pathname.replace(pathRef, '');
+      changed = true;
+    }
+    // Serializing normalizes the URL, so only do it when something was removed.
+    return changed ? parsed.href : input;
   }
   let destination = groups.baseUrl;
   if (groups.rest) destination += (destination.includes('?') ? '&' : '?') + groups.rest;

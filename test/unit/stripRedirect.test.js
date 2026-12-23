@@ -526,12 +526,12 @@ describe("Amazon ref_ and social_share query params", () => {
 });
 
 describe("doubleclick", () => {
-  it("should strip adclick.g.doubleclick.net redirect and decode the adurl destination", () => {
+  it("should strip adclick.g.doubleclick.net redirect, decode the adurl destination, and drop its campaign params", () => {
     const input =
       "https://adclick.g.doubleclick.net/pcs/click?xai=AKAOjsuNxvl2sg6infhg3VWka1SQYsFRawd5hCyiOkma1RN6FvAw2bOeWrtBZgLt6ykar2s1TYM6BdyCBTfY5XpNIEq2KuP1LaJQvPFanRSzlv4h6Sg4LaatejJvnry2tp9VdkJ_0w8ZQ02mepGAVZQTMrMw9y0IxI8ot91EUoMdRapTDcVUz7S4opgFLWGaNfj4UlpVgldPTa5nxTKrr_MzyMrpHUV0B_bVH_z8SjNWdmay0y1GPUVv0wUtvUdwqqQjFat3oUiCeFvHvh8LfSis_7jvrO-eHMNv1Py3bE1-Ix0BBMBweou_tEjm2nHVYC6QuaVV-95XgDwnU-VrFTwWfkQHJbMEaEk6AZa9Ghf12eKX&sai=AMfl-YRfJm882FmqrZRvx0OOcEumsEFuz6eJTkDA6kz2abpD_47aWMxuxAygCgZYT7mw9VG4OE3pkjwQYhycgkM&sig=Cg0ArKJSzO7UyduFr30k&fbs_aeid=%5Bgw_fbsaeid%5D&adurl=https://lp.distributel.ca/al/00/pp-on-en-in-fi2/%3Futm_source%3DKuration%26utm_medium%3DRFD_Sticky%26utm_campaign%3DProspecting";
     assert.equal(
       strip(input),
-      "https://lp.distributel.ca/al/00/pp-on-en-in-fi2/?utm_source=Kuration&utm_medium=RFD_Sticky&utm_campaign=Prospecting"
+      "https://lp.distributel.ca/al/00/pp-on-en-in-fi2/"
     );
   });
 });

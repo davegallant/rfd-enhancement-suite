@@ -55,3 +55,20 @@ test('the generated userscript preserves shopping parameters too', () => {
   dom.window.eval(readFileSync('script.js', 'utf8'));
   assert.equal(dom.window.document.querySelector('a').href, 'https://www.amazon.ca/Product/dp/B0TEST?th=1&custom=a%26b#reviews');
 });
+
+test('removes Amazon affiliate link parameters', () => {
+  assert.equal(stripRedirect('https://www.amazon.ca/dp/B0TEST?linkCode=ll1&tag=rfd&linkId=abc&ascsubtag=x&th=1', rules),
+    'https://www.amazon.ca/dp/B0TEST?th=1');
+});
+
+test('removes campaign parameters on any site while preserving everything else', () => {
+  assert.equal(stripRedirect('https://shop.example/item?utm_source=rfd&sku=a%26b%2520&utm_medium=x&utm_campaign=y&utm_term=z&utm_content=c&utm_id=1&gclid=2&fbclid=3#reviews', rules),
+    'https://shop.example/item?sku=a%26b%2520#reviews');
+  const nested = 'https://shop.example/login?next=https%3A%2F%2Fshop.example%2F%3Futm_source%3Drfd';
+  assert.equal(stripRedirect(nested, rules), nested);
+});
+
+test('rules that remove nothing leave the URL exactly as written', () => {
+  for (const input of ['https://shop.example', 'https://shop.example/?', 'https://SHOP.example/a b?x=1', 'https://www.amazon.ca'])
+    assert.equal(stripRedirect(input, rules), input);
+});
