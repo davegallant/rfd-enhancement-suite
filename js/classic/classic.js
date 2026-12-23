@@ -7,8 +7,15 @@
   const REDESIGN_CSS = 'viewtopic_v2_replies.css';
   const CLASSIC_HREF = chrome.runtime.getURL('css/classic/viewtopic_v2.css');
 
-  function disableRedesign(node) {
-    if (node.nodeType === 1 && node.localName === 'link' && node.href?.includes(REDESIGN_CSS)) node.disabled = true;
+  function disableRedesign(root) {
+    if (root.nodeType !== 1) return;
+    const links = root.localName === 'link' ? [root] : root.querySelectorAll('link');
+    for (const link of links) {
+      if (!link.href?.includes(REDESIGN_CSS)) continue;
+      link.disabled = true;
+      // Chromium can still apply a disabled stylesheet that was already downloading.
+      link.media = 'not all';
+    }
   }
 
   function addClassicStyles() {
@@ -23,6 +30,14 @@
   const backToTop = () => location.href.split('#')[0] + '#top';
 
   function fixup(root = document) {
+    // The redesign moved the reply date into the right-hand list; put it back on the left.
+    root.querySelectorAll('.post_dateline .dateline_postinfo > .dateline_timestamp').forEach((item) => {
+      const date = document.createElement('span');
+      date.className = 'dateline_timestamp';
+      date.textContent = item.textContent.trim();
+      item.parentElement.before(date);
+      item.remove();
+    });
     // "Quote Reply" -> "Reply with quote"
     root.querySelectorAll('.post_action_quote').forEach((a) => {
       if (a.title === 'Quote Reply') a.title = 'Reply with quote';
@@ -78,22 +93,20 @@
   }
 
   function start() {
-    document.querySelectorAll('link[rel~="stylesheet"]').forEach(disableRedesign);
+    disableRedesign(document.documentElement);
     addClassicStyles();
     let timer = null;
     const runFixups = () => { try { fixup(document); } catch (error) { console.warn('RFD classic layout:', error); } };
     const observer = new MutationObserver((records) => {
       for (const record of records) for (const node of record.addedNodes) disableRedesign(node);
+      if (document.readyState === 'loading') return;
       clearTimeout(timer);
       timer = setTimeout(runFixups, 100);
     });
-    const observe = () => {
-      if (!document.body) return;
-      runFixups();
-      observer.observe(document.documentElement, { childList: true, subtree: true });
-    };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', observe, { once: true });
-    else observe();
+    // Watch from the start: the redesign stylesheet usually arrives while the page is still parsing.
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', runFixups, { once: true });
+    else runFixups();
   }
 
   let applied = null;
