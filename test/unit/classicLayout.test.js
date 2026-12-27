@@ -62,3 +62,47 @@ test('classic layout moves the reply date back to the left of the date bar', asy
   assert.equal(bar.querySelector('ul').textContent, '#388');
   h.dispose();
 });
+async function parsingPage() {
+  const h = loadThemeFixture('thread', { url: 'https://forums.redflagdeals.com/example-1/', initial: { 'rfdm.classicLayout': true }, scripts: [] });
+  // Let jsdom fire its own DOMContentLoaded first so tests control when parsing ends.
+  await h.flush();
+  Object.defineProperty(h.document, 'readyState', { value: 'loading', configurable: true });
+  h.window.eval(require('node:fs').readFileSync('js/classic/classic.js', 'utf8'));
+  const addSheet = (href) => {
+    const link = h.document.createElement('link');
+    link.rel = 'stylesheet'; link.href = href;
+    h.document.head.appendChild(link);
+    return link;
+  };
+  return { ...h, addSheet };
+}
+const SHARED = 'https://forums.redflagdeals.com/example-1/shared.css';
+test('classic stylesheet takes the redesign position when settings load before the page links', async () => {
+  const h = await parsingPage();
+  await h.flush();
+  h.addSheet(SHARED);
+  const redesign = h.addSheet(REDESIGN);
+  h.addSheet(SHARED + '?later');
+  await h.flush();
+  assert.equal(redesign.nextElementSibling?.id, 'rfd-classic-stylesheet');
+  assert.equal(h.document.querySelectorAll('#rfd-classic-stylesheet').length, 1);
+  h.dispose();
+});
+test('classic stylesheet takes the redesign position when settings load after the page links', async () => {
+  const h = await parsingPage();
+  h.addSheet(SHARED);
+  const redesign = h.addSheet(REDESIGN);
+  h.addSheet(SHARED + '?later');
+  await h.flush();
+  assert.equal(redesign.nextElementSibling?.id, 'rfd-classic-stylesheet');
+  h.dispose();
+});
+test('classic stylesheet ends up last in the head on pages without the redesign stylesheet', async () => {
+  const h = await parsingPage();
+  await h.flush();
+  h.addSheet(SHARED);
+  h.document.dispatchEvent(new h.window.Event('DOMContentLoaded'));
+  await h.flush();
+  assert.equal(h.document.head.lastElementChild.id, 'rfd-classic-stylesheet');
+  h.dispose();
+});

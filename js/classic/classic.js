@@ -7,6 +7,12 @@
   const REDESIGN_CSS = 'viewtopic_v2_replies.css';
   const CLASSIC_HREF = chrome.runtime.getURL('css/classic/viewtopic_v2.css');
 
+  const classicLink = document.createElement('link');
+  classicLink.rel = 'stylesheet';
+  classicLink.id = 'rfd-classic-stylesheet';
+  classicLink.href = CLASSIC_HREF;
+  let redesignLink = null;
+
   function disableRedesign(root) {
     if (root.nodeType !== 1) return;
     const links = root.localName === 'link' ? [root] : root.querySelectorAll('link');
@@ -15,15 +21,20 @@
       link.disabled = true;
       // Chromium can still apply a disabled stylesheet that was already downloading.
       link.media = 'not all';
+      redesignLink = link;
     }
   }
 
-  function addClassicStyles() {
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.id = 'rfd-classic-stylesheet';
-    link.href = CLASSIC_HREF;
-    (document.head || document.documentElement).append(link);
+  // Settings can load before or after RFD's own <link> tags are parsed, so appending once gives a random
+  // cascade order. Take the redesign stylesheet's place, or the end of the head on pages without it.
+  function placeClassicStyles() {
+    if (redesignLink?.isConnected) {
+      // Moving a stylesheet reloads it, so leave it alone when it is already in place.
+      if (redesignLink.nextSibling !== classicLink) redesignLink.after(classicLink);
+      return;
+    }
+    const parent = document.head || document.documentElement;
+    if (parent.lastElementChild !== classicLink) parent.append(classicLink);
   }
 
   const icon = (cls) => { const i = document.createElement('i'); i.className = cls; return i; };
@@ -94,18 +105,20 @@
 
   function start() {
     disableRedesign(document.documentElement);
-    addClassicStyles();
+    placeClassicStyles();
     let timer = null;
     const runFixups = () => { try { fixup(document); } catch (error) { console.warn('RFD classic layout:', error); } };
     const observer = new MutationObserver((records) => {
+      const previous = redesignLink;
       for (const record of records) for (const node of record.addedNodes) disableRedesign(node);
+      if (redesignLink !== previous) placeClassicStyles();
       if (document.readyState === 'loading') return;
       clearTimeout(timer);
       timer = setTimeout(runFixups, 100);
     });
     // Watch from the start: the redesign stylesheet usually arrives while the page is still parsing.
     observer.observe(document.documentElement, { childList: true, subtree: true });
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', runFixups, { once: true });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { placeClassicStyles(); runFixups(); }, { once: true });
     else runFixups();
   }
 
