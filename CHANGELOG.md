@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.1 - 2026-12-27
+
+Classic layout now applies reliably on every page load.
+
+### Fixed
+
+- Classic layout no longer comes and goes between page loads in Firefox and Chrome.
+
 ## 1.7.0 - 2026-12-22
 
 Repairs Classic layout after recent RFD changes, and updates no longer open a new tab.
